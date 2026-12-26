@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Runtime data — NEVER commit these: they hold your password hash,
+# authenticator secret, recovery codes, messages and uploads.
+data/*.json
+data/*.json.tmp
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

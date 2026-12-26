@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "express": "^4.21.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-qr-code": "^2.0.15"
+  },
+  "description": "Ahmed Raza Shaikh \u2014 developer portfolio (Full-Stack, Agentic AI, Blockchain) with an Ocean Light theme and a secured admin panel.",
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "ahmed-raza-shaikh-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "node server/index.mjs",
+    "start": "node server/index.mjs --production"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
