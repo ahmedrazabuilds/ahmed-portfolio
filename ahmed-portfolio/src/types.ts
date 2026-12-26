@@ -36,9 +36,23 @@ export interface Portfolio {
   profile: Record<string, string>;
   projects: Project[];
   skills: Array<{ id: number; category: string; name: string; sort: number }>;
-  experience: Array<{ id: number; title: string; org: string; period: string; bullets: string; sort: number }>;
+  experience: Array<{
+    id: number;
+    title: string;
+    org: string;
+    period: string;
+    bullets: string;
+    sort: number;
+  }>;
   certifications: Certification[];
-  remarks: Array<{ id: number; name: string; role: string; remark: string; rating: number; createdAt: string }>;
+  remarks: Array<{
+    id: number;
+    name: string;
+    role: string;
+    remark: string;
+    rating: number;
+    createdAt: string;
+  }>;
   pendingRemarkCount: number;
   cv: { name: string; url: string } | null;
   unreadCount: number;

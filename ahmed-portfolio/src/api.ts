@@ -7,7 +7,10 @@
  */
 import type { AdminRemark, MediaItem, Message, Portfolio } from "./types";
 
-async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+async function call<T>(
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
   const res = await fetch(`/api/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -28,9 +31,17 @@ export interface Api {
   getPortfolio(args?: Args): Promise<Portfolio>;
   sendMessage(args: Args): Promise<Ok>;
   submitRemark(args: Args): Promise<Ok>;
-  ownerAuthStatus(args?: Args): Promise<{ isOwner: boolean; setupNeeded: boolean; authenticated: boolean }>;
+  ownerAuthStatus(
+    args?: Args,
+  ): Promise<{
+    isOwner: boolean;
+    setupNeeded: boolean;
+    authenticated: boolean;
+  }>;
   beginOwnerSetup(args: Args): Promise<{ secret: string; otpauthUri: string }>;
-  confirmOwnerSetup(args: Args): Promise<{ sessionToken: string; recoveryCodes: string[] }>;
+  confirmOwnerSetup(
+    args: Args,
+  ): Promise<{ sessionToken: string; recoveryCodes: string[] }>;
   ownerLoginStep1(args: Args): Promise<{ passwordToken: string }>;
   ownerLoginPassword(args: Args): Promise<{ sessionToken: string }>;
   ownerLogout(args?: Args): Promise<Ok>;
@@ -47,7 +58,9 @@ export interface Api {
   deleteCertification(args: Args): Promise<Ok>;
   uploadCertificationFile(args: Args): Promise<Ok>;
   saveProfile(args: Args): Promise<Ok>;
-  uploadMedia(args: Args): Promise<{ id: number; blobKey: string; url: string }>;
+  uploadMedia(
+    args: Args,
+  ): Promise<{ id: number; blobKey: string; url: string }>;
   listMedia(args?: Args): Promise<{ items: MediaItem[] }>;
   deleteMedia(args: Args): Promise<Ok>;
   uploadCv(args: Args): Promise<Ok>;
@@ -63,19 +76,27 @@ export interface Api {
 export const api: Api = new Proxy(
   {},
   {
-    get: (_target, prop: string) => (args: Args = {}) => call(prop, args),
+    get:
+      (_target, prop: string) =>
+      (args: Args = {}) =>
+        call(prop, args),
   },
 ) as Api;
 
 /** Read a browser File as base64 for the upload endpoints. */
-export function fileToBase64(file: File): Promise<{ dataBase64: string; mimeType: string }> {
+export function fileToBase64(
+  file: File,
+): Promise<{ dataBase64: string; mimeType: string }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read that file."));
     reader.onload = () => {
       const result = String(reader.result ?? "");
       const comma = result.indexOf(",");
-      resolve({ dataBase64: comma >= 0 ? result.slice(comma + 1) : result, mimeType: file.type });
+      resolve({
+        dataBase64: comma >= 0 ? result.slice(comma + 1) : result,
+        mimeType: file.type,
+      });
     };
     reader.readAsDataURL(file);
   });

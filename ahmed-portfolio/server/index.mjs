@@ -14,13 +14,18 @@ const DATA_DIR = path.join(ROOT, "data");
 const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 const DATA_FILE = path.join(DATA_DIR, "portfolio.json");
 const SEED_FILE = path.join(ROOT, "server", "seed.json");
-const PRODUCTION = process.argv.includes("--production") || process.env.NODE_ENV === "production";
+const PRODUCTION =
+  process.argv.includes("--production") ||
+  process.env.NODE_ENV === "production";
 
 // Tiny .env loader (PORT, SESSION_SECRET) — no extra dependency needed.
 try {
-  for (const line of fs.readFileSync(path.join(ROOT, ".env"), "utf8").split(/\r?\n/)) {
+  for (const line of fs
+    .readFileSync(path.join(ROOT, ".env"), "utf8")
+    .split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    if (m && !(m[1] in process.env))
+      process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
 } catch {
   /* no .env file — defaults apply */
@@ -38,8 +43,14 @@ function defaultStore(seed) {
     challenges: [], // { tokenHash, recoveryCodeId, totpStep, expiresAt }
     recoveryCodes: [], // { id, codeHash, usedAt }
     nextIds: {
-      project: 100, skill: 100, experience: 100, certification: 100,
-      media: 1, message: 1, remark: 100, recoveryCode: 1,
+      project: 100,
+      skill: 100,
+      experience: 100,
+      certification: 100,
+      media: 1,
+      message: 1,
+      remark: 100,
+      recoveryCode: 1,
     },
   };
 }
@@ -48,7 +59,11 @@ function loadStore() {
   if (fs.existsSync(DATA_FILE)) {
     const raw = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
     const base = defaultStore(JSON.parse(fs.readFileSync(SEED_FILE, "utf8")));
-    return { ...base, ...raw, nextIds: { ...base.nextIds, ...(raw.nextIds ?? {}) } };
+    return {
+      ...base,
+      ...raw,
+      nextIds: { ...base.nextIds, ...(raw.nextIds ?? {}) },
+    };
   }
   const store = defaultStore(JSON.parse(fs.readFileSync(SEED_FILE, "utf8")));
   saveStore(store);
@@ -82,7 +97,8 @@ function num(v, { min = 0, max = 999999, fallback = 0 } = {}) {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.trunc(n)));
 }
-const sha256Hex = (text) => crypto.createHash("sha256").update(text).digest("hex");
+const sha256Hex = (text) =>
+  crypto.createHash("sha256").update(text).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 function timingSafeEqualStr(a, b) {
   const ba = Buffer.from(a);
@@ -93,10 +109,15 @@ const uploadUrl = (key) => (key ? `/uploads/${path.basename(key)}` : null);
 function storeUpload(base64, mimeType, prefix) {
   const bytes = Buffer.from(base64, "base64");
   if (bytes.length === 0) fail("That file was empty.");
-  if (bytes.length > 9_000_000) fail("That file is too large (max about 9 MB).");
+  if (bytes.length > 9_000_000)
+    fail("That file is too large (max about 9 MB).");
   const extByMime = {
-    "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png",
-    "image/gif": ".gif", "image/webp": ".webp", "image/svg+xml": ".svg",
+    "application/pdf": ".pdf",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+    "image/svg+xml": ".svg",
   };
   const ext = extByMime[mimeType] ?? "";
   const name = `${prefix}-${Date.now()}-${crypto.randomBytes(5).toString("hex")}${ext}`;
@@ -135,23 +156,36 @@ const WRONG_PASSWORD =
   "Password ghalat hai. Dobara pehle authenticator code likhein, phir sahi password — agar code app mein abhi wohi hai to wohi code chalega.";
 const LOGIN_EXPIRED =
   "Login ka waqt khatam ho gaya hai (10 minute). Dobara shuru karein: pehle authenticator code, phir password.";
-const SESSION_EXPIRED = "Admin session khatam ho gaya hai. Dobara login karein: pehle authenticator code, phir password.";
+const SESSION_EXPIRED =
+  "Admin session khatam ho gaya hai. Dobara login karein: pehle authenticator code, phir password.";
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 });
-  return { passwordSalt: salt.toString("base64"), passwordHash: hash.toString("base64") };
+  return {
+    passwordSalt: salt.toString("base64"),
+    passwordHash: hash.toString("base64"),
+  };
 }
 function verifyPassword(password, auth) {
-  const candidate = crypto.scryptSync(password, Buffer.from(auth.passwordSalt, "base64"), 64, {
-    N: 16384, r: 8, p: 1,
-  });
+  const candidate = crypto.scryptSync(
+    password,
+    Buffer.from(auth.passwordSalt, "base64"),
+    64,
+    {
+      N: 16384,
+      r: 8,
+      p: 1,
+    },
+  );
   return timingSafeEqualStr(candidate.toString("base64"), auth.passwordHash);
 }
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 function base32Encode(buf) {
-  let bits = 0, value = 0, out = "";
+  let bits = 0,
+    value = 0,
+    out = "";
   for (const b of buf) {
     value = (value << 8) | b;
     bits += 8;
@@ -165,7 +199,8 @@ function base32Encode(buf) {
 }
 function base32Decode(text) {
   const clean = text.toUpperCase().replace(/[^A-Z2-7]/g, "");
-  let bits = 0, value = 0;
+  let bits = 0,
+    value = 0;
   const out = [];
   for (const ch of clean) {
     value = (value << 5) | B32.indexOf(ch);
@@ -180,11 +215,16 @@ function base32Decode(text) {
 function totpAtStep(secretBase32, step) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
-  const sig = crypto.createHmac("sha1", base32Decode(secretBase32)).update(counter).digest();
+  const sig = crypto
+    .createHmac("sha1", base32Decode(secretBase32))
+    .update(counter)
+    .digest();
   const offset = sig[19] & 15;
   const binary =
-    ((sig[offset] & 127) << 24) | ((sig[offset + 1] & 255) << 16) |
-    ((sig[offset + 2] & 255) << 8) | (sig[offset + 3] & 255);
+    ((sig[offset] & 127) << 24) |
+    ((sig[offset + 1] & 255) << 16) |
+    ((sig[offset + 2] & 255) << 8) |
+    (sig[offset + 3] & 255);
   return String(binary % 1_000_000).padStart(6, "0");
 }
 /** Returns the matched time step, or null. Rejects replayed steps. */
@@ -205,8 +245,13 @@ const groupedSecret = (secret) => secret.replace(/(.{4})/g, "$1 ").trim();
 function assertNotLocked() {
   const auth = store.auth;
   if (auth?.lockedUntil && auth.lockedUntil > Date.now()) {
-    const minutes = Math.max(1, Math.ceil((auth.lockedUntil - Date.now()) / 60_000));
-    fail(`Bohat zyada ghalat koshishon ki wajah se login band hai. ${minutes} minute baad dobara try karein.`);
+    const minutes = Math.max(
+      1,
+      Math.ceil((auth.lockedUntil - Date.now()) / 60_000),
+    );
+    fail(
+      `Bohat zyada ghalat koshishon ki wajah se login band hai. ${minutes} minute baad dobara try karein.`,
+    );
   }
 }
 function registerFailure() {
@@ -224,9 +269,17 @@ function makeRecoveryCodes() {
   const codes = [];
   store.recoveryCodes = [];
   for (let i = 0; i < 8; i++) {
-    const chars = [...crypto.randomBytes(12)].map((b) => alphabet[b % alphabet.length]).join("");
-    codes.push(`${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`);
-    store.recoveryCodes.push({ id: nextId("recoveryCode"), codeHash: sha256Hex(chars), usedAt: null });
+    const chars = [...crypto.randomBytes(12)]
+      .map((b) => alphabet[b % alphabet.length])
+      .join("");
+    codes.push(
+      `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`,
+    );
+    store.recoveryCodes.push({
+      id: nextId("recoveryCode"),
+      codeHash: sha256Hex(chars),
+      usedAt: null,
+    });
   }
   return codes;
 }
@@ -241,7 +294,10 @@ function findRecoveryCode(code) {
 /* sessions: httpOnly cookie, token stored only as a hash */
 function signToken(token) {
   if (!SESSION_SECRET) return token;
-  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(token).digest("base64url");
+  const sig = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(token)
+    .digest("base64url");
   return `${token}.${sig}`;
 }
 function unsignToken(value) {
@@ -249,14 +305,20 @@ function unsignToken(value) {
   if (!SESSION_SECRET) return value;
   const [token, sig] = value.split(".");
   if (!token || !sig) return "";
-  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(token).digest("base64url");
+  const expected = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(token)
+    .digest("base64url");
   return timingSafeEqualStr(sig, expected) ? token : "";
 }
 function parseCookies(req) {
   const out = {};
   for (const part of (req.headers.cookie ?? "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0)
+      out[part.slice(0, i).trim()] = decodeURIComponent(
+        part.slice(i + 1).trim(),
+      );
   }
   return out;
 }
@@ -277,7 +339,10 @@ function startSession(req, res) {
   const token = randomToken();
   const now = Date.now();
   store.sessions = store.sessions.filter((s) => s.expiresAt > now);
-  store.sessions.push({ tokenHash: sha256Hex(token), expiresAt: now + SESSION_MS });
+  store.sessions.push({
+    tokenHash: sha256Hex(token),
+    expiresAt: now + SESSION_MS,
+  });
   save();
   const secure = req.secure || req.headers["x-forwarded-proto"] === "https";
   res.setHeader(
@@ -295,7 +360,10 @@ function clearSession(req, res) {
     store.sessions = store.sessions.filter((s) => s.tokenHash !== hash);
     save();
   }
-  res.setHeader("Set-Cookie", "pf_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0");
+  res.setHeader(
+    "Set-Cookie",
+    "pf_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0",
+  );
 }
 
 /* ---------------- public content shaping ---------------- */
@@ -303,14 +371,25 @@ function publicPortfolio(req) {
   const isOwner = hasValidSession(req);
   const p = store.profile;
   const profile = {};
-  for (const key of ["name", "title", "email", "github", "about", "educationTitle", "educationNote", "qualities"]) {
+  for (const key of [
+    "name",
+    "title",
+    "email",
+    "github",
+    "about",
+    "educationTitle",
+    "educationNote",
+    "qualities",
+  ]) {
     profile[key] = p[key] ?? "";
   }
   const bySort = (a, b) => a.sort - b.sort || a.id - b.id;
   return {
     isOwner,
     profile,
-    projects: [...store.projects].sort(bySort).map((x) => ({ ...x, imageUrl: uploadUrl(x.imageBlobKey) })),
+    projects: [...store.projects]
+      .sort(bySort)
+      .map((x) => ({ ...x, imageUrl: uploadUrl(x.imageBlobKey) })),
     skills: [...store.skills].sort(bySort),
     experience: [...store.experience].sort(bySort),
     certifications: [...store.certifications].sort(bySort).map((c) => ({
@@ -321,9 +400,20 @@ function publicPortfolio(req) {
     remarks: store.remarks
       .filter((r) => r.status === "approved")
       .sort((a, b) => b.id - a.id)
-      .map(({ id, name, role, remark, rating, createdAt }) => ({ id, name, role, remark, rating, createdAt })),
-    pendingRemarkCount: isOwner ? store.remarks.filter((r) => r.status === "pending").length : 0,
-    cv: store.cv ? { name: store.cv.name, url: uploadUrl(store.cv.file) } : null,
+      .map(({ id, name, role, remark, rating, createdAt }) => ({
+        id,
+        name,
+        role,
+        remark,
+        rating,
+        createdAt,
+      })),
+    pendingRemarkCount: isOwner
+      ? store.remarks.filter((r) => r.status === "pending").length
+      : 0,
+    cv: store.cv
+      ? { name: store.cv.name, url: uploadUrl(store.cv.file) }
+      : null,
     unreadCount: isOwner ? store.messages.filter((m) => !m.isRead).length : 0,
   };
 }
@@ -332,12 +422,30 @@ function publicPortfolio(req) {
    Names mirror the original portfolio actions so the React client is the
    same code; sessionToken arguments are ignored (cookie session instead). */
 const ADMIN_ACTIONS = new Set([
-  "saveProject", "deleteProject", "saveSkill", "deleteSkill",
-  "saveExperience", "deleteExperience", "saveCertification", "deleteCertification",
-  "saveProfile", "uploadMedia", "listMedia", "deleteMedia", "uploadCv", "removeCv",
-  "listMessages", "setMessageRead", "deleteMessage", "changeOwnerPassword",
-  "beginReset2fa", "confirmReset2fa", "listRemarks", "setRemarkStatus",
-  "deleteRemark", "uploadCertificationFile",
+  "saveProject",
+  "deleteProject",
+  "saveSkill",
+  "deleteSkill",
+  "saveExperience",
+  "deleteExperience",
+  "saveCertification",
+  "deleteCertification",
+  "saveProfile",
+  "uploadMedia",
+  "listMedia",
+  "deleteMedia",
+  "uploadCv",
+  "removeCv",
+  "listMessages",
+  "setMessageRead",
+  "deleteMessage",
+  "changeOwnerPassword",
+  "beginReset2fa",
+  "confirmReset2fa",
+  "listRemarks",
+  "setRemarkStatus",
+  "deleteRemark",
+  "uploadCertificationFile",
 ]);
 
 const actions = {
@@ -346,16 +454,23 @@ const actions = {
   sendMessage: (_req, a) => {
     const name = str(a.name, { min: 1, max: 120, field: "your name" });
     const email = str(a.email, { min: 3, max: 200, field: "your email" });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Please enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      fail("Please enter a valid email address.");
     const hourAgo = Date.now() - 60 * 60 * 1000;
-    if (store.messages.filter((m) => Date.parse(m.createdAt) > hourAgo).length >= 30) {
+    if (
+      store.messages.filter((m) => Date.parse(m.createdAt) > hourAgo).length >=
+      30
+    ) {
       fail("Too many messages right now. Please try again later.");
     }
     store.messages.push({
-      id: nextId("message"), name, email,
+      id: nextId("message"),
+      name,
+      email,
       subject: str(a.subject, { max: 200, field: "subject" }),
       message: str(a.message, { min: 1, max: 4000, field: "message" }),
-      isRead: false, createdAt: new Date().toISOString(),
+      isRead: false,
+      createdAt: new Date().toISOString(),
     });
     save();
     return { ok: true };
@@ -366,16 +481,28 @@ const actions = {
     const name = str(a.name, { min: 1, max: 120, field: "your name" });
     const remark = str(a.remark, { min: 3, max: 1200, field: "your remark" });
     const hourAgo = Date.now() - 60 * 60 * 1000;
-    const recent = store.remarks.filter((r) => Date.parse(r.createdAt) > hourAgo);
-    if (recent.length >= 30) fail("Too many remarks right now. Please try again later.");
-    if (recent.some((r) => r.name.toLowerCase() === name.toLowerCase() && r.remark.toLowerCase() === remark.toLowerCase())) {
+    const recent = store.remarks.filter(
+      (r) => Date.parse(r.createdAt) > hourAgo,
+    );
+    if (recent.length >= 30)
+      fail("Too many remarks right now. Please try again later.");
+    if (
+      recent.some(
+        (r) =>
+          r.name.toLowerCase() === name.toLowerCase() &&
+          r.remark.toLowerCase() === remark.toLowerCase(),
+      )
+    ) {
       fail("This remark was already submitted. Thank you!");
     }
     store.remarks.push({
-      id: nextId("remark"), name,
+      id: nextId("remark"),
+      name,
       role: str(a.role, { max: 160, field: "role" }),
-      remark, rating: num(a.rating, { min: 0, max: 5 }),
-      status: "pending", createdAt: new Date().toISOString(),
+      remark,
+      rating: num(a.rating, { min: 0, max: 5 }),
+      status: "pending",
+      createdAt: new Date().toISOString(),
     });
     save();
     return { ok: true };
@@ -390,9 +517,16 @@ const actions = {
 
   beginOwnerSetup: (_req, a) => {
     if (store.auth?.totpSecret) {
-      fail("Setup pehle se mukammal hai. Authenticator code aur password se login karein — QR dobara scan karne ki zaroorat nahi.");
+      fail(
+        "Setup pehle se mukammal hai. Authenticator code aur password se login karein — QR dobara scan karne ki zaroorat nahi.",
+      );
     }
-    const password = str(a.password, { min: 1, max: 200, field: "password", trim: false });
+    const password = str(a.password, {
+      min: 1,
+      max: 200,
+      field: "password",
+      trim: false,
+    });
     const secret = base32Encode(crypto.randomBytes(20));
     store.auth = {
       ...hashPassword(password),
@@ -409,10 +543,21 @@ const actions = {
 
   confirmOwnerSetup: (req, res, a) => {
     const auth = store.auth;
-    if (!auth?.pendingTotpSecret || auth.totpSecret || !auth.pendingExpiresAt || auth.pendingExpiresAt < Date.now()) {
-      fail("Setup ka waqt khatam ho gaya hai. Password set karke dobara shuru karein.");
+    if (
+      !auth?.pendingTotpSecret ||
+      auth.totpSecret ||
+      !auth.pendingExpiresAt ||
+      auth.pendingExpiresAt < Date.now()
+    ) {
+      fail(
+        "Setup ka waqt khatam ho gaya hai. Password set karke dobara shuru karein.",
+      );
     }
-    const step = verifyTotp(auth.pendingTotpSecret, str(a.code, { max: 20 }).replace(/\s/g, ""), auth.lastTotpStep);
+    const step = verifyTotp(
+      auth.pendingTotpSecret,
+      str(a.code, { max: 20 }).replace(/\s/g, ""),
+      auth.lastTotpStep,
+    );
     if (step === null) fail(WRONG_CODE);
     auth.totpSecret = auth.pendingTotpSecret;
     auth.pendingTotpSecret = null;
@@ -433,9 +578,14 @@ const actions = {
     const auth = store.auth;
     if (!auth?.totpSecret) fail(INVALID);
     assertNotLocked();
-    const code = str(a.code, { min: 6, max: 24, field: "code" }).replace(/\s/g, "");
+    const code = str(a.code, { min: 6, max: 24, field: "code" }).replace(
+      /\s/g,
+      "",
+    );
     const isTotp = /^\d{6}$/.test(code);
-    const matchedStep = isTotp ? verifyTotp(auth.totpSecret, code, auth.lastTotpStep) : null;
+    const matchedStep = isTotp
+      ? verifyTotp(auth.totpSecret, code, auth.lastTotpStep)
+      : null;
     const recoveryCodeId = isTotp ? null : findRecoveryCode(code);
     if (matchedStep === null && recoveryCodeId === null) {
       registerFailure();
@@ -448,41 +598,67 @@ const actions = {
     const passwordToken = randomToken();
     store.challenges = store.challenges.filter((c) => c.expiresAt > now);
     store.challenges.push({
-      tokenHash: sha256Hex(passwordToken), recoveryCodeId,
-      totpStep: matchedStep, expiresAt: now + CHALLENGE_MS,
+      tokenHash: sha256Hex(passwordToken),
+      recoveryCodeId,
+      totpStep: matchedStep,
+      expiresAt: now + CHALLENGE_MS,
     });
     save();
     return { passwordToken };
   },
 
   ownerLoginPassword: (req, res, a) => {
-    const token = str(a.passwordToken, { min: 20, max: 200, field: "login token" });
+    const token = str(a.passwordToken, {
+      min: 20,
+      max: 200,
+      field: "login token",
+    });
     const hash = sha256Hex(token);
     const challenge = store.challenges.find((c) => c.tokenHash === hash);
     // Single-use token, whatever happens next.
     store.challenges = store.challenges.filter((c) => c.tokenHash !== hash);
     const auth = store.auth;
-    if (!auth?.totpSecret) { save(); fail(INVALID); }
+    if (!auth?.totpSecret) {
+      save();
+      fail(INVALID);
+    }
     assertNotLocked();
-    if (!challenge || challenge.expiresAt < Date.now()) { save(); fail(LOGIN_EXPIRED); }
-    const password = str(a.password, { min: 1, max: 200, field: "password", trim: false });
+    if (!challenge || challenge.expiresAt < Date.now()) {
+      save();
+      fail(LOGIN_EXPIRED);
+    }
+    const password = str(a.password, {
+      min: 1,
+      max: 200,
+      field: "password",
+      trim: false,
+    });
     if (!verifyPassword(password, auth)) {
       save();
       registerFailure();
       fail(WRONG_PASSWORD);
     }
     if (challenge.recoveryCodeId !== null) {
-      const recovery = store.recoveryCodes.find((r) => r.id === challenge.recoveryCodeId);
-      if (!recovery || recovery.usedAt) { save(); fail(WRONG_RECOVERY); }
+      const recovery = store.recoveryCodes.find(
+        (r) => r.id === challenge.recoveryCodeId,
+      );
+      if (!recovery || recovery.usedAt) {
+        save();
+        fail(WRONG_RECOVERY);
+      }
       recovery.usedAt = Date.now();
     }
-    if (challenge.totpStep !== null && challenge.totpStep <= auth.lastTotpStep) {
+    if (
+      challenge.totpStep !== null &&
+      challenge.totpStep <= auth.lastTotpStep
+    ) {
       save();
       fail(WRONG_CODE);
     }
     auth.failedAttempts = 0;
     auth.lockedUntil = null;
-    if (challenge.totpStep !== null) auth.lastTotpStep = Math.max(auth.lastTotpStep, challenge.totpStep);
+    if (challenge.totpStep !== null)
+      auth.lastTotpStep = Math.max(auth.lastTotpStep, challenge.totpStep);
     const sessionToken = startSession(req, res);
     save();
     return { sessionToken };
@@ -497,13 +673,27 @@ const actions = {
     const auth = store.auth;
     if (!auth?.totpSecret) fail(INVALID);
     assertNotLocked();
-    const pwOk = verifyPassword(str(a.currentPassword, { min: 1, max: 200, trim: false }), auth);
-    const step = pwOk ? verifyTotp(auth.totpSecret, str(a.code, { max: 20 }).replace(/\s/g, ""), auth.lastTotpStep) : null;
+    const pwOk = verifyPassword(
+      str(a.currentPassword, { min: 1, max: 200, trim: false }),
+      auth,
+    );
+    const step = pwOk
+      ? verifyTotp(
+          auth.totpSecret,
+          str(a.code, { max: 20 }).replace(/\s/g, ""),
+          auth.lastTotpStep,
+        )
+      : null;
     if (!pwOk || step === null) {
       registerFailure();
       fail(INVALID);
     }
-    const newPassword = str(a.newPassword, { min: 1, max: 200, field: "new password", trim: false });
+    const newPassword = str(a.newPassword, {
+      min: 1,
+      max: 200,
+      field: "new password",
+      trim: false,
+    });
     Object.assign(auth, hashPassword(newPassword));
     auth.failedAttempts = 0;
     auth.lockedUntil = null;
@@ -519,8 +709,17 @@ const actions = {
     const auth = store.auth;
     if (!auth?.totpSecret) fail(INVALID);
     assertNotLocked();
-    const pwOk = verifyPassword(str(a.currentPassword, { min: 1, max: 200, trim: false }), auth);
-    const step = pwOk ? verifyTotp(auth.totpSecret, str(a.code, { max: 20 }).replace(/\s/g, ""), auth.lastTotpStep) : null;
+    const pwOk = verifyPassword(
+      str(a.currentPassword, { min: 1, max: 200, trim: false }),
+      auth,
+    );
+    const step = pwOk
+      ? verifyTotp(
+          auth.totpSecret,
+          str(a.code, { max: 20 }).replace(/\s/g, ""),
+          auth.lastTotpStep,
+        )
+      : null;
     if (!pwOk || step === null) {
       registerFailure();
       fail(INVALID);
@@ -535,10 +734,18 @@ const actions = {
 
   confirmReset2fa: (req, a) => {
     const auth = store.auth;
-    if (!auth?.pendingTotpSecret || !auth.pendingExpiresAt || auth.pendingExpiresAt < Date.now()) {
+    if (
+      !auth?.pendingTotpSecret ||
+      !auth.pendingExpiresAt ||
+      auth.pendingExpiresAt < Date.now()
+    ) {
       fail("That reset has expired. Start it again.");
     }
-    const step = verifyTotp(auth.pendingTotpSecret, str(a.code, { max: 20 }).replace(/\s/g, ""), 0);
+    const step = verifyTotp(
+      auth.pendingTotpSecret,
+      str(a.code, { max: 20 }).replace(/\s/g, ""),
+      0,
+    );
     if (step === null) fail(INVALID);
     auth.totpSecret = auth.pendingTotpSecret;
     auth.pendingTotpSecret = null;
@@ -635,10 +842,14 @@ const actions = {
       fileAsset: str(a.fileAsset, { max: 80 }),
       fileName: str(a.fileName, { max: 200 }),
       fileBlobKey: a.fileBlobKey ? str(a.fileBlobKey, { max: 300 }) : null,
-      previewBlobKey: a.previewBlobKey ? str(a.previewBlobKey, { max: 300 }) : null,
+      previewBlobKey: a.previewBlobKey
+        ? str(a.previewBlobKey, { max: 300 })
+        : null,
       sort: num(a.sort, { min: 0, max: 999, fallback: 50 }),
     };
-    let row = a.id ? store.certifications.find((c) => c.id === Number(a.id)) : null;
+    let row = a.id
+      ? store.certifications.find((c) => c.id === Number(a.id))
+      : null;
     if (row) Object.assign(row, values);
     else {
       row = { id: nextId("certification"), ...values };
@@ -653,7 +864,9 @@ const actions = {
       deleteUpload(row.fileBlobKey);
       deleteUpload(row.previewBlobKey);
     }
-    store.certifications = store.certifications.filter((c) => c.id !== Number(a.id));
+    store.certifications = store.certifications.filter(
+      (c) => c.id !== Number(a.id),
+    );
     save();
     return { ok: true };
   },
@@ -662,9 +875,15 @@ const actions = {
     if (!row) fail("That certificate no longer exists.");
     const kind = a.kind === "preview" ? "preview" : "file";
     const mimeType = str(a.mimeType, { min: 1, max: 100 });
-    if (kind === "file" && mimeType !== "application/pdf") fail("Certificate files must be PDF.");
-    if (kind === "preview" && !mimeType.startsWith("image/")) fail("Certificate previews must be images.");
-    const key = storeUpload(str(a.dataBase64, { min: 1, max: 12_000_000, trim: false }), mimeType, `cert-${row.id}-${kind}`);
+    if (kind === "file" && mimeType !== "application/pdf")
+      fail("Certificate files must be PDF.");
+    if (kind === "preview" && !mimeType.startsWith("image/"))
+      fail("Certificate previews must be images.");
+    const key = storeUpload(
+      str(a.dataBase64, { min: 1, max: 12_000_000, trim: false }),
+      mimeType,
+      `cert-${row.id}-${kind}`,
+    );
     if (kind === "file") {
       deleteUpload(row.fileBlobKey);
       row.fileBlobKey = key;
@@ -678,7 +897,8 @@ const actions = {
   },
   saveProfile: (_req, a) => {
     const email = str(a.email, { min: 3, max: 200, field: "email" });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Please enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      fail("Please enter a valid email address.");
     store.profile = {
       name: str(a.name, { min: 1, max: 160, field: "name" }),
       title: str(a.title, { min: 1, max: 300, field: "title" }),
@@ -694,12 +914,19 @@ const actions = {
   },
   uploadMedia: (_req, a) => {
     const mimeType = str(a.mimeType, { min: 1, max: 100 });
-    if (!mimeType.startsWith("image/")) fail("Only image files can go in the media library.");
-    const blobKey = storeUpload(str(a.dataBase64, { min: 1, max: 9_000_000, trim: false }), mimeType, "media");
+    if (!mimeType.startsWith("image/"))
+      fail("Only image files can go in the media library.");
+    const blobKey = storeUpload(
+      str(a.dataBase64, { min: 1, max: 9_000_000, trim: false }),
+      mimeType,
+      "media",
+    );
     const row = {
       id: nextId("media"),
       name: str(a.name, { min: 1, max: 200, field: "file name" }),
-      blobKey, contentType: mimeType, createdAt: new Date().toISOString(),
+      blobKey,
+      contentType: mimeType,
+      createdAt: new Date().toISOString(),
     };
     store.media.push(row);
     save();
@@ -719,9 +946,16 @@ const actions = {
   },
   uploadCv: (_req, a) => {
     const mimeType = str(a.mimeType, { max: 100 }) || "application/pdf";
-    const file = storeUpload(str(a.dataBase64, { min: 1, max: 12_000_000, trim: false }), mimeType, "cv");
+    const file = storeUpload(
+      str(a.dataBase64, { min: 1, max: 12_000_000, trim: false }),
+      mimeType,
+      "cv",
+    );
     if (store.cv) deleteUpload(store.cv.file);
-    store.cv = { name: str(a.name, { min: 1, max: 200, field: "file name" }), file };
+    store.cv = {
+      name: str(a.name, { min: 1, max: 200, field: "file name" }),
+      file,
+    };
     save();
     return { ok: true };
   },
@@ -749,7 +983,8 @@ const actions = {
     remarks: [...store.remarks].sort((x, y) => y.id - x.id),
   }),
   setRemarkStatus: (_req, a) => {
-    if (!["pending", "approved", "rejected"].includes(a.status)) fail("Invalid status.");
+    if (!["pending", "approved", "rejected"].includes(a.status))
+      fail("Invalid status.");
     const row = store.remarks.find((r) => r.id === Number(a.id));
     if (row) row.status = a.status;
     save();
@@ -794,14 +1029,23 @@ app.post("/api/:action", (req, res) => {
     const args = req.body && typeof req.body === "object" ? req.body : {};
     // Handlers that set cookies take (req, res, args); the rest (req, args).
     const result =
-      handler.length >= 3 || ["confirmOwnerSetup", "ownerLoginPassword", "ownerLogout", "changeOwnerPassword"].includes(name)
+      handler.length >= 3 ||
+      [
+        "confirmOwnerSetup",
+        "ownerLoginPassword",
+        "ownerLogout",
+        "changeOwnerPassword",
+      ].includes(name)
         ? handler(req, res, args)
         : handler(req, args);
     res.json(result ?? { ok: true });
   } catch (err) {
-    if (err instanceof ApiError) return res.status(400).json({ error: err.message });
+    if (err instanceof ApiError)
+      return res.status(400).json({ error: err.message });
     console.error(err);
-    return res.status(500).json({ error: "Something went wrong on the server. Please try again." });
+    return res
+      .status(500)
+      .json({ error: "Something went wrong on the server. Please try again." });
   }
 });
 
@@ -809,7 +1053,9 @@ async function start() {
   if (PRODUCTION) {
     const dist = path.join(ROOT, "dist");
     if (!fs.existsSync(path.join(dist, "index.html"))) {
-      console.error("dist/index.html not found. Run `npm.cmd run build` first, then `npm.cmd start`.");
+      console.error(
+        "dist/index.html not found. Run `npm.cmd run build` first, then `npm.cmd start`.",
+      );
       process.exit(1);
     }
     app.use(express.static(dist));
@@ -832,7 +1078,11 @@ async function start() {
     console.log("");
     console.log("  Ahmed Raza Shaikh — Portfolio");
     console.log(`  Local:   http://localhost:${PORT}`);
-    console.log(PRODUCTION ? "  Mode:    production (dist/)" : "  Mode:    development (Vite)");
+    console.log(
+      PRODUCTION
+        ? "  Mode:    production (dist/)"
+        : "  Mode:    development (Vite)",
+    );
     console.log("  Stop:    Ctrl+C");
     console.log("");
   });
