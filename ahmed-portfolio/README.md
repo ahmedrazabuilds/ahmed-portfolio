@@ -7,9 +7,10 @@ selected projects, More Builds, skills, experience, education, certificates (asa
 saath), visitor remarks (meri approval ke baad public hotay hain), contact form aur ek
 secured admin panel jahan se saara content manage hota hai.
 
-**Stack:** React + Vite (frontend), Express (server), data ek local JSON file mein.
-Koi paid service, external database ya account nahi chahiye — sab kuch tumhare apne
-computer par chalta hai.
+**Stack:** React + Vite (frontend, **Vercel** par deploy hota hai), Express API
+(Vercel serverless function), aur saara data **Supabase** mein (database table +
+private storage bucket). Dono free tier par chalte hain, koi paid service nahi.
+Localhost par bina Supabase ke bhi chal jata hai (dev ke liye local file).
 
 ---
 
@@ -49,6 +50,12 @@ npm.cmd start
 ```
 Phir wohi address kholo: **http://localhost:5173**
 
+> Production mode mein Supabase lazmi hai: `.env.example` ko copy karke `.env`
+> banao aur us mein `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` aur
+> `SESSION_SECRET` bharo (neeche Supabase wala hissa dekho). Bina in ke server
+> jaan boojh kar start nahi hota — taake live site par data kabhi local file
+> mein na jaye aur pehla visitor owner setup na kar le.
+
 ---
 
 ## Pehli dafa owner setup (admin login)
@@ -85,6 +92,49 @@ Koi email verification nahi hai. 5 dafa ghalat code/password dala to login
 
 ---
 
+## Supabase setup (database + uploads) — ek dafa
+
+1. **supabase.com** par free account banao aur **New project** banao
+   (koi bhi naam, maslan `ahmed-portfolio`; database password kahin safe likh lo).
+2. Project khul jaye to left side se **SQL Editor** kholo, **New query** dabao,
+   is project ki file **`supabase/schema.sql`** ka poora text copy karke paste
+   karo aur **Run** dabao. Is se `portfolio_store` table aur private
+   `portfolio-uploads` storage bucket ban jayenge.
+3. **Project Settings → API** mein jao. Wahan se do cheezein chahiye hongi:
+   - **Project URL** — ye `SUPABASE_URL` hai.
+   - **service_role key** — ye `SUPABASE_SERVICE_ROLE_KEY` hai.
+     ⚠️ Ye sab se secret key hai: sirf Vercel ke Environment Variables aur apni
+     local `.env` mein dalni hai. **Kabhi GitHub, chat ya screenshot mein nahi.**
+4. Ek lambi random string `SESSION_SECRET` ke liye khud bana lo
+   (40+ characters, koi bhi random letters/numbers).
+
+Data pehli dafa khud seed ho jata hai (`server/seed.json` se) — table mein
+row khud ban jati hai, kuch aur karne ki zaroorat nahi.
+
+## Vercel par deploy (frontend + API)
+
+1. Pehle code GitHub par push karo (neeche wala hissa).
+2. **vercel.com** par GitHub se login karke **Add New → Project** dabao aur
+   `ahmed-portfolio` repo **Import** karo.
+3. ⚠️ **Root Directory** mein **`ahmed-portfolio`** select karo — repo mein
+   project ek folder andar hai, ye na kiya to build fail hoga.
+   Framework **Vite** khud pehchan lega; Build Command aur Output Directory
+   default rehne do (`vercel.json` pehle se set hai).
+4. **Environment Variables** mein ye teen add karo (Production ke liye):
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `SESSION_SECRET`
+5. **Deploy** dabao. Deploy ho jaye to jo URL mile, wohi tumhari live site hai.
+6. ⚠️ **Deploy ke foran baad** live site khol kar owner setup mukammal karo
+   (Ctrl + Alt + L → password → QR scan → code → recovery codes save).
+   Jab tak setup nahi hota, jo pehle setup karega admin usi ka hoga — is liye
+   link kisi ko bhejne se pehle ye step lazmi kar lo.
+
+Note: Vercel par upload ki file takreeban **3 MB se choti** rakho (platform ki
+request limit hai). CV aur certificate PDFs aam tor par is se choti hoti hain.
+
+---
+
 ## GitHub par daalna
 
 1. GitHub par ek **naya khaali (empty) repository** banao — README, .gitignore ya
@@ -118,15 +168,15 @@ git push
 
 ## Data kahan rehta hai?
 
-- Saara content, messages, remarks aur login ki maloomat **`data/portfolio.json`**
-  mein rehti hain. Ye file pehli dafa server chalne par `server/seed.json` se
-  khud ban jati hai (seed mein sirf public content hai, koi password nahi).
-- Upload ki hui images/PDFs **`data/uploads/`** mein jati hain.
-- Apna data backup karna ho to poora `data/` folder copy kar lo.
-- **Public deploy note:** localhost par ye setup bilkul theek hai. Agar baad mein
-  site ko internet par live karna ho (Vercel/Render waghera) to wahan ek asal
-  database aur file storage lagana parega, kyunke wahan local `data/` folder
-  permanent nahi rehta.
+- **Live site (Vercel) par:** saara content, messages, remarks aur login ki
+  maloomat Supabase ki **`portfolio_store`** table ki ek row mein rehti hain,
+  aur upload ki hui images/PDFs private **`portfolio-uploads`** bucket mein.
+  Ye sab permanent hai — deploy dobara karne se data nahi urta.
+- **Localhost dev par** (bina Supabase env vars ke): wohi data
+  `data/portfolio.json` aur `data/uploads/` mein rehta hai, sirf testing ke liye.
+- Pehli dafa data `server/seed.json` se khud seed ho jata hai (seed mein sirf
+  public content hai, koi password nahi).
+- Backup chahiye to Supabase dashboard se table ka data export kar lo.
 
 ## Port badalna ho to
 
@@ -142,11 +192,17 @@ ahmed-portfolio/
 ├── index.html          Page ka shell
 ├── src/                React frontend (App, Admin, OwnerAccess, theme)
 │   └── assets/         Certificate PDFs aur previews
+├── api/
+│   └── index.mjs       Vercel serverless entry (API + uploads)
 ├── server/
-│   ├── index.mjs       Express server + API + owner login security
+│   ├── app.mjs         Express API + owner login security + Supabase data
+│   ├── index.mjs       Localhost runner (dev / production start)
 │   └── seed.json       Shuru ka public content (koi secret nahi)
-├── data/               Runtime data (GitHub par nahi jata)
-├── .env.example        Optional settings ki misaal (khaali values)
+├── supabase/
+│   └── schema.sql      Supabase SQL Editor mein paste karne wali file
+├── vercel.json         Vercel build + rewrites ki settings
+├── data/               Sirf local dev ka data (GitHub par nahi jata)
+├── .env.example        Env vars ki misaal (khaali values)
 └── package.json        Scripts: dev / build / start
 ```
 
